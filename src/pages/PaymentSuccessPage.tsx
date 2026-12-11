@@ -16,7 +16,7 @@ export default function PaymentSuccessPage() {
 
         <div className="text-2xl font-bold text-gray-800 mb-2 anim-slide-up">支付成功！</div>
         <div className="text-gray-400 text-sm text-center anim-slide-up">
-          感谢您购买"硒小薯"，您的爱心已<span className="text-orange-500">捐赠1元</span>助力山区教育 💝
+          感谢您购买"硒小薯"，您的爱心已<span className="text-[#FFA54F]">捐赠1元</span>助力山区教育 💝
         </div>
 
         {/* 订单信息 */}
@@ -28,7 +28,7 @@ export default function PaymentSuccessPage() {
             </div>
             <div className="flex justify-between text-sm mb-2">
               <span className="text-gray-500">支付金额</span>
-              <span className="text-orange-500 font-bold">¥{lastPaidOrder.totalAmount.toFixed(2)}</span>
+              <span className="text-[#FFA54F] font-bold">¥{lastPaidOrder.totalAmount.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-sm mb-2">
               <span className="text-gray-500">收货人</span>
@@ -42,7 +42,7 @@ export default function PaymentSuccessPage() {
         )}
 
         {/* 配送预计 */}
-        <div className="mt-4 w-full bg-orange-50 rounded-2xl p-4 flex items-start gap-3">
+        <div className="mt-4 w-full bg-[#FFF5EB] rounded-2xl p-4 flex items-start gap-3">
           <span className="text-2xl">🚚</span>
           <div>
             <div className="font-medium text-gray-800 text-sm">预计2-3天发货</div>
@@ -63,11 +63,11 @@ export default function PaymentSuccessPage() {
         <div className="mt-6 w-full space-y-3">
           <button onClick={() => navigate('order_list')}
             className="btn-press w-full py-3.5 rounded-2xl text-white font-bold shadow-lg"
-            style={{ background: 'linear-gradient(135deg, #FF8C00, #FF6B00)' }}>
+            style={{ background: 'linear-gradient(135deg, #FFA54F, #FF8C00)' }}>
             查看订单
           </button>
           <button onClick={() => setActiveTab('home')}
-            className="btn-press w-full py-3.5 rounded-2xl text-orange-500 font-bold border-2 border-orange-400 bg-orange-50">
+            className="btn-press w-full py-3.5 rounded-2xl text-[#FFA54F] font-bold border-2 border-[#FFA54F] bg-[#FFF5EB]">
             返回首页
           </button>
         </div>

@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { PRODUCTS, SERIES, DEFAULT_ADDRESSES } from './data';
+import { PRODUCTS, CATEGORIES, DEFAULT_ADDRESSES } from './data';
 import type { Product, Address, Order } from './data';
-import { analytics } from './lib/supabase';
+import { analytics, createSupabaseOrder, getAllProductSales } from './lib/supabase';
 
 interface CartItem {
   productId: string;
@@ -21,6 +21,7 @@ type PageName =
   | 'order_list'
   | 'order_detail';
 
+
 interface AppState {
   // 当前页面
   currentPage: PageName;
@@ -29,6 +30,11 @@ interface AppState {
   selectedOrderId: string | null;
   activeTab: 'home' | 'category' | 'cart' | 'mine';
   activeCategoryId: string;
+  activeSeriesId: string;
+
+  // 动态销量
+  salesMap: Record<string, number>;
+  salesLoaded: boolean;
 
   // 购物车
   cart: CartItem[];
@@ -47,8 +53,10 @@ interface AppState {
   goBack: () => void;
   setActiveTab: (tab: 'home' | 'category' | 'cart' | 'mine') => void;
   setActiveCategoryId: (id: string) => void;
+  setActiveSeriesId: (id: string) => void;
   
   addToCart: (productId: string) => void;
+  setCartItem: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
   updateCartQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
@@ -57,7 +65,12 @@ interface AppState {
   getCartItems: () => { product: Product; quantity: number }[];
   
   createOrder: (addressId: string, remark: string, coupon: number) => Order;
+  deleteOrder: (orderId: string) => void;
   setLastPaidOrder: (order: Order) => void;
+
+  // 销量相关
+  loadSales: () => Promise<void>;
+  getProductSales: (productId: string) => number;
 }
 
 export const useAppStore = create<AppState>()(
@@ -68,21 +81,38 @@ export const useAppStore = create<AppState>()(
       selectedProductId: null,
       selectedOrderId: null,
       activeTab: 'home',
-      activeCategoryId: 'original',
+      activeCategoryId: 'giftbox',
+      activeSeriesId: 'original',
+      salesMap: {},
+      salesLoaded: false,
       cart: [],
       addresses: DEFAULT_ADDRESSES,
       orders: [],
       lastPaidOrder: null,
 
+      // 加载动态销量
+      loadSales: async () => {
+        if (get().salesLoaded) return;
+        try {
+          const sales = await getAllProductSales();
+          set({ salesMap: sales, salesLoaded: true });
+        } catch {
+          set({ salesLoaded: true });
+        }
+      },
+
+      // 获取单个商品销量
+      getProductSales: (productId: string) => {
+        const map = get().salesMap;
+        return map[productId] ?? 0;
+      },
+
       navigate: (page, params) => {
-        // 埋点：页面访问
         analytics.pageView(page);
-        // 埋点：查看商品详情
         if (page === 'product_detail' && params?.productId) {
           const product = PRODUCTS.find(p => p.id === params.productId);
           if (product) analytics.viewProduct(product.id, product.name, product.price);
         }
-        // 埋点：进入结算
         if (page === 'order_confirm') {
           const total = get().getCartTotal();
           const count = get().getCartCount();
@@ -113,13 +143,16 @@ export const useAppStore = create<AppState>()(
       },
 
       setActiveCategoryId: (id) => {
-        const series = SERIES.find(s => s.id === id);
-        if (series) analytics.selectCategory(id, series.name);
+        const cat = CATEGORIES.find(c => c.id === id);
+        if (cat) analytics.selectCategory(id, cat.name);
         set({ activeCategoryId: id });
       },
 
+      setActiveSeriesId: (id) => {
+        set({ activeSeriesId: id });
+      },
+
       addToCart: (productId) => {
-        // 埋点：加入购物车
         const product = PRODUCTS.find(p => p.id === productId);
         if (product) analytics.addToCart(product.id, product.name, product.price);
         
@@ -129,6 +162,16 @@ export const useAppStore = create<AppState>()(
             return { cart: state.cart.map(i => i.productId === productId ? { ...i, quantity: i.quantity + 1 } : i) };
           }
           return { cart: [...state.cart, { productId, quantity: 1 }] };
+        });
+      },
+
+      setCartItem: (productId, quantity) => {
+        set(state => {
+          const existing = state.cart.find(i => i.productId === productId);
+          if (existing) {
+            return { cart: state.cart.map(i => i.productId === productId ? { ...i, quantity } : i) };
+          }
+          return { cart: [...state.cart, { productId, quantity }] };
         });
       },
 
@@ -190,17 +233,66 @@ export const useAppStore = create<AppState>()(
           Math.max(total, 0),
           cartItems.map(i => ({ id: i.product.id, name: i.product.name, qty: i.quantity }))
         );
-        
+
+        // 写入 Supabase（异步，不阻塞用户体验）
+        createSupabaseOrder({
+          orderNo,
+          totalAmount: Math.max(total, 0),
+          remark: remark || '',
+          address: {
+            name: address.name,
+            phone: address.phone,
+            detail: `${address.region} ${address.detail}`,
+          },
+          items: cartItems.map(i => ({
+            productId: i.product.id,
+            productName: i.product.name,
+            productImage: i.product.image,
+            price: i.product.price,
+            quantity: i.quantity,
+          })),
+        }).then(() => {
+          // 写入成功后，立即更新本地销量缓存
+          set(state => {
+            const newMap = { ...state.salesMap };
+            for (const item of cartItems) {
+              newMap[item.product.id] = (newMap[item.product.id] ?? 0) + item.quantity;
+            }
+            return { salesMap: newMap };
+          });
+        });
+
         set(state => ({ orders: [order, ...state.orders] }));
         get().clearCart();
         return order;
+      },
+
+      // 用户删除订单只删本地，不删 Supabase 数据库
+      deleteOrder: (orderId) => {
+        set(state => ({ orders: state.orders.filter(o => o.id !== orderId) }));
       },
 
       setLastPaidOrder: (order) => set({ lastPaidOrder: order }),
     }),
     {
       name: 'xixiaoshu-store',
+      version: 2,
       partialize: (state) => ({ cart: state.cart, orders: state.orders, addresses: state.addresses }),
+      migrate: (persisted, version) => {
+        if (version < 1) {
+          const old = persisted as { cart?: CartItem[]; orders?: Order[]; addresses?: Address[] };
+          return {
+            cart: old.cart ?? [],
+            orders: old.orders ?? [],
+            addresses: DEFAULT_ADDRESSES,
+          };
+        }
+        if (version < 2) {
+          // v1→v2: 保留现有数据，新增 salesMap 字段由 loadSales 初始化
+          return persisted;
+        }
+        return persisted;
+      },
     }
   )
 );

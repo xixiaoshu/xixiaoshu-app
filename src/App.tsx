@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useAppStore } from './store';
 import SplashPage from './pages/SplashPage';
 import HomePage from './pages/HomePage';
@@ -14,7 +15,13 @@ const TAB_PAGES = ['home', 'category', 'cart', 'mine'];
 
 export default function App() {
   const { currentPage } = useAppStore();
+  const loadSales = useAppStore(s => s.loadSales);
   const showBottomNav = TAB_PAGES.includes(currentPage);
+
+  // 应用启动时加载动态销量
+  useEffect(() => {
+    loadSales();
+  }, [loadSales]);
 
   const renderPage = () => {
     switch (currentPage) {

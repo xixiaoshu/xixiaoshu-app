@@ -7,9 +7,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
-  // Gitee Pages / GitHub Pages 部署时需要设置仓库名作为base路径
-  // 格式：'/<你的仓库名>/'
-  base: process.env.DEPLOY_PAGES === 'true' ? '/xixiaoshu-app/' : '/',
+  // EdgeOne Pages 部署，使用根路径
+  base: '/',
   server: {
     port: 3000,
     host: true,

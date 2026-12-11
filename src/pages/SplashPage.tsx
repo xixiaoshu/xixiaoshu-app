@@ -13,16 +13,29 @@ export default function SplashPage() {
   return (
     <div
       className={`absolute inset-0 z-50 flex flex-col items-center justify-between py-10 transition-all duration-350 ${closing ? 'opacity-0 scale-105' : 'opacity-100 scale-100'}`}
-      style={{ background: 'linear-gradient(180deg, #FF8C00 0%, #FF6B00 45%, #E65000 100%)' }}
     >
-      {/* 国潮格纹背景 */}
-      <div className="absolute inset-0 pattern-bg pointer-events-none" />
+      {/* 西兰卡普四十八勾纹样底图 - 使用淡化后的图片 */}
+      <div
+        className="absolute inset-0 z-0"
+        style={{
+          backgroundImage: 'url(/xilankapu-pattern-light.png)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+        }}
+      />
+
+      {/* 橙色渐变遮罩 - 上方较透明让纹样可见，底部保持可见性 */}
+      <div
+        className="absolute inset-0 z-[1]"
+        style={{ background: 'linear-gradient(180deg, rgba(255,140,0,0.25) 0%, rgba(255,107,0,0.45) 40%, rgba(230,80,0,0.65) 100%)' }}
+      />
 
       {/* 顶部装饰 */}
-      <div className="text-white/30 text-xs tracking-widest pt-4">XT · SELENIUM POTATO</div>
+      <div className="relative z-[2] text-white/30 text-xs tracking-widest pt-4">XT · SELENIUM POTATO</div>
 
       {/* 核心Logo区 */}
-      <div className="relative flex flex-col items-center anim-bounce-in">
+      <div className="relative z-[2] flex flex-col items-center anim-bounce-in">
         {/* IP形象 */}
         <div className="relative mb-5">
           {/* 外圈旋转装饰 */}
@@ -31,12 +44,8 @@ export default function SplashPage() {
           <div className="absolute inset-0 w-36 h-36 rounded-full border-2 border-white/20"
             style={{ animation: 'spin-slow 8s linear infinite' }} />
           {/* 主图标 */}
-          <div className="w-32 h-32 rounded-full bg-white/20 border-4 border-white/50 flex items-center justify-center shadow-2xl">
-            <span className="text-7xl">🥔</span>
-          </div>
-          {/* NEW徽章 */}
-          <div className="absolute -top-1 -right-1 bg-yellow-300 text-yellow-800 text-xs font-bold px-2 py-0.5 rounded-full shadow-lg">
-            NEW
+          <div className="w-32 h-32 rounded-full bg-white/20 border-4 border-white/50 flex items-center justify-center shadow-2xl overflow-hidden">
+            <img src="/xixiaoshu-mascot.png" alt="硒小薯" className="w-24 h-24 object-contain" />
           </div>
         </div>
 
@@ -63,7 +72,7 @@ export default function SplashPage() {
       </div>
 
       {/* 底部 */}
-      <div className="w-full px-8 flex flex-col gap-3">
+      <div className="relative z-[2] w-full px-8 flex flex-col gap-3">
         {/* 公益提示 */}
         <div className="bg-white/15 rounded-2xl p-3 text-center border border-white/20">
           <div className="text-white/90 text-xs">💝 每售出一包，捐赠1元，助力山区教育</div>

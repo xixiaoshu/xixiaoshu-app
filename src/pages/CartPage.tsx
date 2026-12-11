@@ -3,7 +3,7 @@ import { ChevronLeft, Trash2 } from 'lucide-react';
 import { useAppStore } from '../store';
 
 export default function CartPage() {
-  const { goBack, navigate, setActiveTab, getCartItems, getCartTotal, getCartCount, updateCartQuantity, removeFromCart } = useAppStore();
+  const { goBack, navigate, setActiveTab, getCartItems, getCartCount, updateCartQuantity, removeFromCart } = useAppStore();
   const cartItems = getCartItems();
   const [selected, setSelected] = useState<Set<string>>(new Set(cartItems.map(i => i.product.id)));
 
@@ -35,7 +35,7 @@ export default function CartPage() {
           <div className="text-gray-300 text-sm mb-6">去挑选好吃的硒小薯吧！</div>
           <button onClick={() => setActiveTab('home')}
             className="btn-press px-8 py-3 rounded-2xl text-white font-medium shadow-lg"
-            style={{ background: 'linear-gradient(135deg, #FF8C00, #FF6B00)' }}>
+            style={{ background: 'linear-gradient(135deg, #FFA54F, #FF8C00)' }}>
             去逛逛
           </button>
         </div>
@@ -43,9 +43,9 @@ export default function CartPage() {
         <>
           {/* 商品列表（可滚动） */}
           <div className="scroll-view flex-1">
-            <div className="mx-3 mt-3 bg-orange-50 rounded-xl px-3 py-2 flex items-center gap-2">
+            <div className="mx-3 mt-3 bg-[#FFF5EB] rounded-xl px-3 py-2 flex items-center gap-2">
               <span>💝</span>
-              <span className="text-orange-600 text-xs">本次购买将捐赠 <strong>¥{cartItems.reduce((s,i) => s+i.quantity, 0)}.00</strong> 助力山区教育</span>
+              <span className="text-[#FF8C00] text-xs">本次购买将捐赠 <strong>¥{cartItems.reduce((s,i) => s+i.quantity, 0)}.00</strong> 助力山区教育</span>
             </div>
 
             <div className="mx-3 mt-3 bg-white rounded-2xl overflow-hidden card-shadow">
@@ -54,24 +54,28 @@ export default function CartPage() {
                   {idx > 0 && <div className="mx-4 h-px bg-gray-50" />}
                   <div className="flex items-center gap-3 p-3">
                     <button onClick={() => toggleSelect(item.product.id)}
-                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${selected.has(item.product.id) ? 'border-orange-400 bg-orange-400' : 'border-gray-300'}`}>
+                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${selected.has(item.product.id) ? 'border-[#FFB870] bg-[#FFB870]' : 'border-gray-300'}`}>
                       {selected.has(item.product.id) && <span className="text-white text-xs">✓</span>}
                     </button>
-                    <div className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl flex-shrink-0" style={{ background: item.product.bgColor }}>
-                      {item.product.image}
+                    <div className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl flex-shrink-0 overflow-hidden" style={{ background: item.product.bgColor }}>
+                      {item.product.image.startsWith('/') ? (
+                        <img src={item.product.image} alt={item.product.name} className="w-full h-full object-cover" />
+                      ) : (
+                        item.product.image
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium text-gray-800 leading-tight truncate">{item.product.name}</div>
                       <div className="text-gray-400 text-xs mt-0.5">{item.product.spec}</div>
                       <div className="flex items-center justify-between mt-1.5">
-                        <span className="text-orange-500 font-bold text-sm">¥{item.product.price}</span>
+                        <span className="text-[#FFA54F] font-bold text-sm">¥{item.product.price}</span>
                         <div className="flex items-center gap-2">
                           <button onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)}
                             className="w-6 h-6 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 btn-press font-bold">−</button>
                           <span className="text-gray-800 font-medium text-sm w-4 text-center">{item.quantity}</span>
                           <button onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)}
                             className="w-6 h-6 rounded-full flex items-center justify-center text-white btn-press font-bold"
-                            style={{ background: '#FF8C00' }}>+</button>
+                            style={{ background: '#FFA54F' }}>+</button>
                         </div>
                       </div>
                     </div>
@@ -88,7 +92,7 @@ export default function CartPage() {
           {/* 底部结算栏（流式，不fixed） */}
           <div className="flex-shrink-0 bg-white border-t border-gray-100 px-4 py-3 flex items-center gap-3">
             <button onClick={toggleAll} className="flex items-center gap-1.5">
-              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${allSelected ? 'border-orange-400 bg-orange-400' : 'border-gray-300'}`}>
+              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${allSelected ? 'border-[#FFB870] bg-[#FFB870]' : 'border-gray-300'}`}>
                 {allSelected && <span className="text-white text-xs">✓</span>}
               </div>
               <span className="text-gray-500 text-sm">全选</span>
@@ -96,7 +100,7 @@ export default function CartPage() {
             <div className="flex-1">
               <div>
                 <span className="text-sm text-gray-600">合计：</span>
-                <span className="text-orange-500 font-bold text-lg">¥{selectedTotal.toFixed(2)}</span>
+                <span className="text-[#FFA54F] font-bold text-lg">¥{selectedTotal.toFixed(2)}</span>
               </div>
               <div className="text-gray-400 text-xs">已选{selectedCount}件</div>
             </div>
@@ -104,7 +108,7 @@ export default function CartPage() {
               onClick={() => selectedCount > 0 && navigate('order_confirm')}
               disabled={selectedCount === 0}
               className="btn-press px-5 py-3 rounded-2xl text-white font-bold text-sm shadow-lg"
-              style={{ background: selectedCount > 0 ? 'linear-gradient(135deg, #FF8C00, #FF6B00)' : '#ccc' }}
+              style={{ background: selectedCount > 0 ? 'linear-gradient(135deg, #FFA54F, #FF8C00)' : '#ccc' }}
             >
               去结算({selectedCount})
             </button>

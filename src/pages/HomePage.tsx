@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { Search, Bell, ChevronRight, Zap, Star, Gift } from 'lucide-react';
+import { Search, ChevronRight, Gift, Heart, ShoppingBag } from 'lucide-react';
 import { useAppStore } from '../store';
-import { PRODUCTS, SERIES, BANNERS, SEASONAL_PRODUCTS } from '../data';
+import { PRODUCTS, BANNERS, CATEGORIES } from '../data';
 
 export default function HomePage() {
   const { navigate, addToCart } = useAppStore();
@@ -14,8 +14,11 @@ export default function HomePage() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, []);
 
-  const hotProducts = PRODUCTS.filter(p => ['orig-80', 'pepper-80', 'cheese-80', 'truffle-80'].includes(p.id));
-  const newProducts = PRODUCTS.filter(p => ['pepper-gift', 'truffle-80', 'truffle-gift'].includes(p.id));
+  // 店长推荐 = 经典款（同一商品，不再重复数据）
+  const recommendedProducts = PRODUCTS.filter(p => p.category === 'regular');
+  const giftProducts = PRODUCTS.filter(p => p.category === 'giftbox');
+  const retroProducts = PRODUCTS.filter(p => p.category === 'retro');
+  const merchProducts = PRODUCTS.filter(p => p.category === 'merch');
 
   const handleAddCart = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
@@ -27,15 +30,14 @@ export default function HomePage() {
   return (
     <div className="flex flex-col h-full" style={{ background: '#FFF8F0' }}>
       {/* 顶部搜索栏 */}
-      <div className="flex-shrink-0" style={{ background: 'linear-gradient(180deg, #FF8C00 0%, #FF7000 100%)' }}>
-        <div className="safe-top px-4 pb-3 flex items-center gap-2">
-          <div className="flex-1 bg-white/20 backdrop-blur-sm rounded-full flex items-center gap-2 px-3 py-2">
-            <Search size={15} className="text-white/70 flex-shrink-0" />
-            <span className="text-white/60 text-sm">搜索硒小薯好物...</span>
+      <div className="flex-shrink-0 relative">
+        <img src="/header-bg.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0" style={{ background: 'rgba(255, 140, 0, 0.18)' }}></div>
+        <div className="relative safe-top px-4 pb-3 flex items-center gap-2">
+          <div className="flex-1 bg-white/90 backdrop-blur-sm rounded-full flex items-center gap-2 px-3 py-2">
+            <Search size={15} className="text-gray-400 flex-shrink-0" />
+            <span className="text-gray-400 text-sm">搜索硒小薯好物...</span>
           </div>
-          <button className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
-            <Bell size={16} className="text-white" />
-          </button>
         </div>
       </div>
 
@@ -44,27 +46,16 @@ export default function HomePage() {
         {/* 轮播图 */}
         <div className="relative w-full overflow-hidden" style={{ aspectRatio: '16/7' }}>
           {BANNERS.map((banner, idx) => (
-            <div
+            <img
               key={banner.id}
-              className="absolute inset-0 flex items-center justify-between px-5 transition-all duration-500"
+              src={banner.image}
+              alt={banner.title}
+              className="absolute inset-0 w-full h-full object-cover transition-all duration-500"
               style={{
-                background: banner.bg,
                 transform: idx === bannerIdx ? 'translateX(0)' : idx < bannerIdx ? 'translateX(-100%)' : 'translateX(100%)',
                 opacity: idx === bannerIdx ? 1 : 0,
               }}
-            >
-              <div className="flex-1">
-                <div className="inline-block px-2 py-0.5 rounded-full text-xs mb-2 bg-white/25 text-white">
-                  {banner.badge}
-                </div>
-                <div className="text-white text-lg font-bold mb-1">{banner.title}</div>
-                <div className="text-white/80 text-xs leading-relaxed max-w-40">{banner.subtitle}</div>
-                <button className="mt-2 bg-white/20 border border-white/40 rounded-full px-3 py-1 text-white text-xs btn-press">
-                  立即查看 →
-                </button>
-              </div>
-              <div className="text-5xl flex-shrink-0">{banner.icon}</div>
-            </div>
+            />
           ))}
           <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
             {BANNERS.map((_, i) => (
@@ -75,29 +66,52 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* 分类导航卡片 */}
-        <div className="bg-white mx-3 -mt-2 rounded-2xl p-3 card-shadow relative z-10">
+        {/* 四大分类导航 */}
+        <div className="bg-white mx-3 mt-3 rounded-2xl p-3 card-shadow relative z-10">
           <div className="grid grid-cols-4 gap-1">
-            {SERIES.map(s => (
+            {CATEGORIES.map(c => (
               <button
-                key={s.id}
-                className="btn-press flex flex-col items-center gap-1 py-1.5 px-1 rounded-xl hover:bg-orange-50 transition-colors"
+                key={c.id}
+                className="btn-press flex flex-col items-center gap-1 py-1.5 px-1 rounded-xl hover:bg-[#FFF5EB] transition-colors"
                 onClick={() => {
                   navigate('category');
-                  useAppStore.getState().setActiveCategoryId(s.id);
+                  useAppStore.getState().setActiveCategoryId(c.id);
                 }}
               >
-                <div className="w-10 h-10 rounded-full flex items-center justify-center text-xl" style={{ background: s.bgColor }}>
-                  {s.icon}
+                <div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden" style={{ background: c.bgColor }}>
+                  {c.icon.startsWith('/') ? (
+                    <img src={c.icon} alt={c.name} className="w-8 h-8 object-contain" />
+                  ) : (
+                    <span className="text-xl">{c.icon}</span>
+                  )}
                 </div>
-                <span className="text-xs text-gray-700 font-medium text-center leading-tight">{s.name}</span>
+                <span className="text-xs text-gray-700 font-medium text-center leading-tight">{c.name}</span>
               </button>
             ))}
           </div>
         </div>
 
+        {/* 西兰卡普科普 */}
+        <div className="mx-3 mt-3 rounded-2xl overflow-hidden card-shadow">
+          <img src="/xilankapu-intro.jpg" alt="西兰卡普科普" className="w-full object-cover object-top" style={{ height: '160px' }} />
+        </div>
+
+        {/* 店长推荐 */}
+        <div className="mx-3 mt-3 bg-white rounded-2xl p-4 card-shadow">
+          <div className="flex justify-center mb-3 pr-4">
+            <span className="text-base font-bold text-gray-800">店长推荐（经典款）</span>
+          </div>
+          <div className="flex justify-center">
+            <div className="grid grid-cols-2 gap-3">
+              {recommendedProducts.map(p => (
+                <ProductCard key={p.id} product={p} added={addedId === p.id} onAddCart={(e) => handleAddCart(e, p.id)} onDetail={() => navigate('product_detail', { productId: p.id })} />
+              ))}
+            </div>
+          </div>
+        </div>
+
         {/* 公益横幅 */}
-        <div className="mx-3 mt-3 rounded-2xl overflow-hidden" style={{ background: 'linear-gradient(135deg, #FF8C00, #FF6B00)' }}>
+        <div className="mx-3 mt-3 rounded-2xl overflow-hidden" style={{ background: 'linear-gradient(135deg, #FFA54F, #FF8C00)' }}>
           <div className="flex items-center justify-between px-4 py-2.5">
             <div className="flex items-center gap-2">
               <span className="text-xl">💝</span>
@@ -110,74 +124,38 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* 热销榜 */}
-        <Section title="🔥 热销榜" icon={<Zap size={14} className="text-orange-500" />} onMore={() => navigate('category')}>
+        {/* 四季限定 */}
+        <Section title="🎁 四季限定" icon={<Gift size={14} className="text-red-500" />} onMore={() => { navigate('category'); useAppStore.getState().setActiveCategoryId('giftbox'); }}>
           <div className="flex gap-2.5 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
-            {hotProducts.map((p, idx) => (
-              <ProductCard
-                key={p.id}
-                product={p}
-                rank={idx + 1}
-                added={addedId === p.id}
-                onAddCart={(e) => handleAddCart(e, p.id)}
-                onDetail={() => navigate('product_detail', { productId: p.id })}
-              />
+            {giftProducts.map(p => (
+              <ProductCard key={p.id} product={p} added={addedId === p.id} onAddCart={(e) => handleAddCart(e, p.id)} onDetail={() => navigate('product_detail', { productId: p.id })} />
             ))}
           </div>
         </Section>
 
-        {/* 新品上市 */}
-        <Section title="✨ 新品上市" icon={<Star size={14} className="text-yellow-500" />} onMore={() => navigate('category')}>
+        {/* 非遗特色 */}
+        <Section title="🏮 非遗特色" icon={<Heart size={14} className="text-[#FFA54F]" />} onMore={() => { navigate('category'); useAppStore.getState().setActiveCategoryId('retro'); }}>
           <div className="flex gap-2.5 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
-            {newProducts.map(p => (
-              <ProductCard
-                key={p.id}
-                product={p}
-                added={addedId === p.id}
-                onAddCart={(e) => handleAddCart(e, p.id)}
-                onDetail={() => navigate('product_detail', { productId: p.id })}
-              />
+            {retroProducts.map(p => (
+              <ProductCard key={p.id} product={p} added={addedId === p.id} onAddCart={(e) => handleAddCart(e, p.id)} onDetail={() => navigate('product_detail', { productId: p.id })} />
             ))}
           </div>
         </Section>
 
-        {/* 四季礼盒 */}
-        <Section title="🎁 四季礼盒" icon={<Gift size={14} className="text-red-500" />} onMore={() => navigate('category')}>
-          <div className="grid grid-cols-2 gap-2.5">
-            {SEASONAL_PRODUCTS.map(p => (
-              <div
-                key={p.id}
-                className="bg-white rounded-2xl overflow-hidden card-shadow btn-press"
-                onClick={() => navigate('product_detail', { productId: 'orig-gift' })}
-              >
-                <div className="h-20 flex items-center justify-center text-3xl" style={{ background: p.bgColor }}>
-                  {p.image}
-                </div>
-                <div className="p-2.5">
-                  <div className="text-xs font-medium text-gray-800 mb-1 leading-tight">{p.name}</div>
-                  <div className="flex gap-1 mb-1.5 flex-wrap">
-                    {p.tags.slice(0,2).map(t => <span key={t} className="tag text-orange-600" style={{ background: '#FFF3E0' }}>{t}</span>)}
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-orange-500 font-bold text-sm">¥{p.price}</span>
-                      <span className="text-gray-300 text-xs line-through ml-1">¥{p.originalPrice}</span>
-                    </div>
-                    <button
-                      className="w-6 h-6 rounded-full flex items-center justify-center text-white btn-press shadow text-sm font-bold"
-                      style={{ background: '#FF8C00' }}
-                      onClick={(e) => { e.stopPropagation(); handleAddCart(e, 'orig-gift'); }}
-                    >+</button>
-                  </div>
-                </div>
-              </div>
+        {/* IP周边 */}
+        <Section title="🧸 IP周边" icon={<ShoppingBag size={14} className="text-purple-500" />} onMore={() => { navigate('category'); useAppStore.getState().setActiveCategoryId('merch'); }}>
+          <div className="flex gap-2.5 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+            {merchProducts.map(p => (
+              <ProductCard key={p.id} product={p} added={addedId === p.id} onAddCart={(e) => handleAddCart(e, p.id)} onDetail={() => navigate('product_detail', { productId: p.id })} />
             ))}
           </div>
         </Section>
 
         {/* 品牌故事 */}
-        <div className="mx-3 mb-4 mt-4 rounded-2xl overflow-hidden card-shadow pattern-bg" style={{ background: 'linear-gradient(135deg, #5C3A1E 0%, #3D2B10 100%)' }}>
-          <div className="p-4">
+        <div className="mx-3 mb-4 mt-4 rounded-2xl overflow-hidden card-shadow relative">
+          <img src="/brand-story-bg.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
+          <div className="absolute inset-0" style={{ background: 'rgba(60, 40, 20, 0.8)' }}></div>
+          <div className="relative p-4">
             <div className="text-yellow-300 text-xs font-medium mb-1.5 tracking-wider">BRAND STORY · 品牌故事</div>
             <div className="text-white font-bold text-base mb-2">承西兰韵 · 兴农策筑振兴篇</div>
             <div className="text-white/70 text-xs leading-relaxed">
@@ -224,32 +202,38 @@ function ProductCard({ product: p, rank, onAddCart, onDetail, added }: {
   onDetail: () => void;
   added: boolean;
 }) {
+  const getProductSales = useAppStore(s => s.getProductSales);
+  const salesCount = getProductSales(p.id);
   return (
-    <div className="flex-shrink-0 bg-white rounded-2xl overflow-hidden card-shadow btn-press" style={{ width: '130px' }} onClick={onDetail}>
-      <div className="h-20 flex items-center justify-center text-3xl relative" style={{ background: p.bgColor }}>
-        {p.image}
+    <div className="flex-shrink-0 bg-white rounded-2xl overflow-hidden card-shadow btn-press" style={{ width: '150px' }} onClick={onDetail}>
+      <div className="h-24 flex items-center justify-center text-3xl relative" style={{ background: p.bgColor }}>
+        {p.image.startsWith('/') ? (
+          <img src={p.image} alt={p.name} className="h-16 w-16 object-contain" />
+        ) : (
+          p.image
+        )}
         {rank && (
-          <div className={`absolute top-1.5 left-1.5 w-5 h-5 rounded-full text-white text-xs flex items-center justify-center font-bold ${rank === 1 ? 'bg-red-500' : rank === 2 ? 'bg-orange-400' : rank === 3 ? 'bg-yellow-500' : 'bg-gray-400'}`}>
+          <div className={`absolute top-1.5 left-1.5 w-5 h-5 rounded-full text-white text-xs flex items-center justify-center font-bold ${rank === 1 ? 'bg-red-500' : rank === 2 ? 'bg-[#FFA54F]' : rank === 3 ? 'bg-yellow-500' : 'bg-gray-400'}`}>
             {rank}
           </div>
         )}
         {added && (
-          <div className="absolute inset-0 bg-green-500/80 flex items-center justify-center">
+          <div className="absolute inset-0 bg-[#FFB870]/80 flex items-center justify-center">
             <span className="text-white font-bold text-sm">✓ 已加入</span>
           </div>
         )}
       </div>
       <div className="p-2">
         <div className="text-xs font-medium text-gray-800 mb-0.5 leading-tight line-clamp-2">{p.name}</div>
-        <div className="text-gray-400 text-xs mb-1.5">{p.spec}</div>
+        {p.spec && <div className="text-gray-400 text-xs mb-1.5">{p.spec}</div>}
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-orange-500 font-bold text-sm">¥{p.price}</span>
-            <span className="text-gray-300 text-xs line-through ml-1">¥{p.originalPrice}</span>
+            <span className="text-[#FFA54F] font-bold text-sm">¥{p.price}</span>
+            <span className="text-gray-300 text-xs ml-1">已售{salesCount}+</span>
           </div>
           <button
             className="w-6 h-6 rounded-full flex items-center justify-center text-white btn-press shadow text-sm font-bold"
-            style={{ background: '#FF8C00' }}
+            style={{ background: '#FFA54F' }}
             onClick={onAddCart}
           >+</button>
         </div>

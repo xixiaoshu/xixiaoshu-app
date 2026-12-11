@@ -1,6 +1,12 @@
+@import url('https://fonts.loli.net/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+/* 字体加载失败时使用系统字体回退，不阻塞渲染 */
+@font-face {
+  font-family: 'Noto Sans SC';
+  src: local('Noto Sans SC'), local('NotoSansSC');
+  font-display: swap;
+}
 
 :root {
   --primary: #FF8C00;
@@ -21,7 +27,7 @@
 html, body {
   margin: 0;
   padding: 0;
-  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   background: #e0e0e0;
   height: 100%;
 }
